@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dhanvika.AI — Local-First AI Workspace for Android</title>
+  <meta name="description" content="Download Dhanvika.AI v27.2.0 (Build 60) — Local-first Android AI workspace with instant offline engine, multi-folder SAF vault, and fast privacy browser." />
+  <style>
+    :root {
+      --bg: #070d1a;
+      --card: #0e182d;
+      --card-border: #1e3152;
+      --text: #eef4ff;
+      --muted: #9db0d1;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #102446 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 40px 20px 56px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+    }
+    h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: 1.08rem;
+      max-width: 680px;
+      margin-bottom: 28px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 22px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.98rem;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #03101d;
+    }
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 22px;
+    }
+    .panel h2 {
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+      color: #bae6fd;
+    }
+    .hash-row {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      background: #081121;
+      border: 1px solid #182947;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      word-break: break-all;
+      color: #c7d7f2;
+    }
+    .hash-label {
+      color: var(--accent);
+      font-weight: 600;
+      display: block;
+      margin-bottom: 4px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 22px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card h3 {
+      font-size: 1rem;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .note {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: #fbbf24;
+    }
+    footer {
+      margin-top: 38px;
+      padding-top: 20px;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    footer a {
+      color: #7dd3fc;
+      text-decoration: none;
+      margin-right: 14px;
+    }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="badge"><span class="dot"></span> v27.2.0 · Build 60 · Latest Release (Dec 31, 2026)</div>
+    <h1>Dhanvika.AI</h1>
+    <p class="lead">
+      A fast, local-first AI workspace for Android. Run instant offline unit conversions, math, GST, file vault indexing, and privacy-focused browsing right on your device—with optional BYOK cloud AI when you need it.
+    </p>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/experttechiee/claus-ai/releases/download/v27.2.0/dhanvika-ai-v27.2.0-apk.zip">
+        Download APK Package (22.7 MB)
+      </a>
+      <a class="btn btn-secondary" href="https://github.com/experttechiee/claus-ai/releases/download/v27.2.0/dhanvika-ai-v27.2.0-complete-bundle.zip">
+        Complete Bundle (25.2 MB)
+      </a>
+      <a class="btn btn-secondary" href="https://github.com/experttechiee/claus-ai/releases">
+        All Releases &amp; Source
+      </a>
+    </div>
+
+    <section class="panel">
+      <h2>SHA-256 Verification Checksums</h2>
+      <div class="hash-row">
+        <span class="hash-label">dhanvika-ai-v27.2.0-apk.zip (22.7 MB)</span>
+        7015ee4d643df7db0b552f0d3ce511f268de7163e452c742e451d84bd13ce265
+      </div>
+      <div class="hash-row">
+        <span class="hash-label">dhanvika-ai-v27.2.0-complete-bundle.zip (25.2 MB)</span>
+        2bae461462f97bdf93604c696f56256229d29bcdf5be6ab8aa4b9c969d481604
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h3>Instant Offline + Parallel Online Engine</h3>
+        <p>Zero-latency dimensional unit conversions (including dotted abbreviations like <code>k.m.</code>), math, percentages, GST, averages, dates/timezones, word counts, and Base64 tools.</p>
+      </article>
+      <article class="card">
+        <h3>Forge &amp; Multi-Folder Local Vault</h3>
+        <p>Compact AI Mode picker that fits mobile screens without scrolling, paired with multi-folder Android SAF storage linking and optional All Files Access.</p>
+      </article>
+      <article class="card">
+        <h3>Fast In-App Browser</h3>
+        <p>Collapsible daily-use bookmarks, Tracker Shield, Reader Mode, Force Dark CSS, Copy-Clean, and an AES-GCM encrypted local Save Password Vault.</p>
+      </article>
+      <article class="card">
+        <h3>Pulse Market Radar</h3>
+        <p>Compact live technical dashboard for monitoring key market levels and RSI/EMA snapshots directly inside the workspace.</p>
+        <p class="note">Informational only — not SEBI-registered investment advice.</p>
+      </article>
+    </section>
+
+    <section class="panel">
+      <h2>Install Notes</h2>
+      <p style="color: var(--muted); font-size: 0.94rem;">
+        Unzip <strong>dhanvika-ai-v27.2.0-apk.zip</strong> on your Android device and install the APK. Package ID: <code>com.prismara.workspace</code> (preserved for seamless upgrades). No ad SDKs or trackers are bundled.
+      </p>
+    </section>
+
+    <footer>
+      <div>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms</a>
+        <a href="https://github.com/experttechiee/claus-ai">GitHub Repository</a>
+      </div>
+      <div>Dhanvika.AI · v27.2.0 (Build 60)</div>
+    </footer>
+  </main>
+</body>
+</html>
