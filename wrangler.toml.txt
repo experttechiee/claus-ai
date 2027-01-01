@@ -1,0 +1,6 @@
+name = "claus-ai-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-29"
+
+[ai]
+binding = "AI"
