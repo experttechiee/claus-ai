@@ -1,4 +1,4 @@
-// Dhanvika.AI Secure Edge Proxy (claus-ai-proxy) — v27.4.0 Edition (Jan 2027)
+// Dhanvika.AI Secure Edge Proxy (claus-ai-proxy) — v27.5.0 Edition (Jan 2027)
 // Keeps ZERO API keys or OAuth secrets inside the compiled Android APK.
 // Routes:
 //   GET  /health                  -> live status & provider flags (never exposes secrets)
@@ -313,7 +313,7 @@ async function handleGoogleAuthCallback(request, env) {
     });
     const deepLink = `dhanvika://auth/google?${deepParams.toString()}`;
 
-    return htmlResponse(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dhanvika.AI — Signed In</title></head>
+    return htmlResponse(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dhanvika.AI — Signed In</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='2' y='2' width='96' height='96' rx='22' fill='%230b1220' stroke='%2322d3ee' stroke-width='3'/%3E%3Ccircle cx='32' cy='24' r='7' fill='%23fff'/%3E%3Ccircle cx='32' cy='41.3' r='7' fill='%2322d3ee'/%3E%3Ccircle cx='32' cy='58.6' r='7' fill='%23fff'/%3E%3Ccircle cx='32' cy='76' r='7' fill='%2322d3ee'/%3E%3Ccircle cx='51' cy='24' r='7' fill='%2322d3ee'/%3E%3Ccircle cx='66' cy='34' r='7' fill='%23fff'/%3E%3Ccircle cx='72' cy='45' r='7' fill='%2322d3ee'/%3E%3Ccircle cx='72' cy='55' r='7' fill='%23fff'/%3E%3Ccircle cx='66' cy='66' r='7' fill='%2322d3ee'/%3E%3Ccircle cx='51' cy='76' r='7' fill='%23fff'/%3E%3C/svg%3E"></head>
       <body style="background:#081224;color:#f8fafc;font-family:system-ui;padding:36px 20px;text-align:center">
         <div style="max-width:380px;margin:0 auto;background:#0f2040;border:1px solid #38bdf8;border-radius:20px;padding:26px">
           <h2 style="margin:0 0 8px;color:#38bdf8">Signed in to Dhanvika.AI</h2>
@@ -762,7 +762,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: 'claus-ai-proxy',
-        version: '27.4.0',
+        version: '27.5.0',
         routes: [
           '/health',
           '/models/:file',
@@ -888,4 +888,3 @@ export default {
     );
   },
 };
-
