@@ -1,4 +1,4 @@
-// Dhanvika.AI Secure Edge Proxy (claus-ai-proxy) — v27.5.0 Edition (Jan 2027)
+// Dhanvika.AI Secure Edge Proxy (claus-ai-proxy) — v28.1.0 Edition (Jan 2027)
 // Keeps ZERO API keys or OAuth secrets inside the compiled Android APK.
 // Routes:
 //   GET  /health                  -> live status & provider flags (never exposes secrets)
@@ -636,6 +636,138 @@ async function handleAudioSpeech(request, env) {
   return jsonResponse({ error: 'Workers AI binding "AI" not configured for TTS.' }, 503);
 }
 
+
+// ============================================================================
+// v28.1.0: Real-Time Web Grounding (Zero-Key Default) + Task-Mode Router
+// ============================================================================
+function detectTaskMode(messages, explicitMode) {
+  if (explicitMode && ['coding', 'reasoning', 'voice', 'general'].includes(String(explicitMode).toLowerCase())) {
+    return String(explicitMode).toLowerCase();
+  }
+  const lastUser = [...messages].reverse().find((m) => m && m.role === 'user');
+  const text = String(lastUser?.content || '').toLowerCase();
+  if (!text) return 'general';
+  if (/\b(code|bug|debug|refactor|typescript|javascript|python|java|kotlin|react|vite|gradle|sql|regex|api|function|class|compile|error|stacktrace|dockerfile|html|css|component|endpoint|algorithm)\b/.test(text) || /```/.test(text)) {
+    return 'coding';
+  }
+  if (/\b(compare|trade-?off|analyze|analyse|strategy|plan|prove|derive|evaluate|why does|step[- ]by[- ]step|pros and cons|architecture|decision|calculate|forecast)\b/.test(text) || text.length > 260) {
+    return 'reasoning';
+  }
+  return 'general';
+}
+
+function shouldGroundQuery(text, body) {
+  if (body?.web_grounding === false || body?.grounding === false) return false;
+  if (body?.voice === true || String(body?.mode || '').toLowerCase() === 'voice') {
+    return Boolean(body?.web_grounding === true);
+  }
+  const q = String(text || '').trim();
+  if (q.length < 8) return false;
+  if (/^(hi|hello|hey|thanks|thank you|ok|okay|yes|no|bye|good (morning|evening|night))\b[.!?\s]*$/i.test(q)) {
+    return false;
+  }
+  return true;
+}
+
+async function fetchLiveWebContext(rawQuery, env) {
+  const q = String(rawQuery || '').trim().slice(0, 220);
+  if (!q) return { sources: [], contextBlock: '' };
+  const sources = [];
+  const timeoutCtrl = () => {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), 3500);
+    return { signal: c.signal, done: () => clearTimeout(t) };
+  };
+
+  // Optional premium Tavily search when Admin configures TAVILY_API_KEY
+  if (env.TAVILY_API_KEY) {
+    const tc = timeoutCtrl();
+    try {
+      const r = await fetch('https://api.tavily.com/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: env.TAVILY_API_KEY, query: q, max_results: 4, search_depth: 'basic' }),
+        signal: tc.signal,
+      });
+      if (r.ok) {
+        const d = await r.json();
+        for (const it of (d?.results || []).slice(0, 4)) {
+          if (it?.url && it?.content) {
+            sources.push({ title: String(it.title || it.url), url: String(it.url), snippet: String(it.content).slice(0, 280), provider: 'tavily' });
+          }
+        }
+      }
+    } catch { /* fallback to zero-key sources */ } finally { tc.done(); }
+  }
+
+  // Zero-key parallel grounding: DuckDuckGo Instant Answer + Wikipedia Search
+  if (sources.length < 3) {
+    const ddgPromise = (async () => {
+      const tc = timeoutCtrl();
+      try {
+        const u = `https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1`;
+        const r = await fetch(u, { signal: tc.signal, headers: { 'User-Agent': 'DhanvikaAI-Proxy/28.1' } });
+        if (!r.ok) return [];
+        const d = await r.json();
+        const out = [];
+        if (d?.AbstractText && d?.AbstractURL) {
+          out.push({ title: String(d.Heading || q), url: String(d.AbstractURL), snippet: String(d.AbstractText).slice(0, 280), provider: 'ddg' });
+        }
+        for (const rel of (d?.RelatedTopics || []).slice(0, 3)) {
+          if (rel?.Text && rel?.FirstURL) {
+            out.push({ title: String(rel.Text).slice(0, 72), url: String(rel.FirstURL), snippet: String(rel.Text).slice(0, 240), provider: 'ddg' });
+          }
+        }
+        return out;
+      } catch { return []; } finally { tc.done(); }
+    })();
+
+    const wikiPromise = (async () => {
+      const tc = timeoutCtrl();
+      try {
+        const u = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&utf8=1&format=json&srlimit=3`;
+        const r = await fetch(u, { signal: tc.signal, headers: { 'User-Agent': 'DhanvikaAI-Proxy/28.1' } });
+        if (!r.ok) return [];
+        const d = await r.json();
+        return (d?.query?.search || []).slice(0, 3).map((it) => ({
+          title: String(it.title || ''),
+          url: `https://en.wikipedia.org/wiki/${encodeURIComponent(String(it.title || '').replace(/\s+/g, '_'))}`,
+          snippet: String(it.snippet || '').replace(/<[^>]+>/g, '').slice(0, 260),
+          provider: 'wikipedia',
+        }));
+      } catch { return []; } finally { tc.done(); }
+    })();
+
+    const [ddg, wiki] = await Promise.all([ddgPromise, wikiPromise]);
+    const seen = new Set(sources.map((s) => s.url));
+    for (const s of [...ddg, ...wiki]) {
+      if (s.url && !seen.has(s.url) && sources.length < 4) {
+        seen.add(s.url);
+        sources.push(s);
+      }
+    }
+  }
+
+  if (sources.length === 0) return { sources: [], contextBlock: '' };
+  const lines = sources.map((s, i) => `[${i + 1}] ${s.title} (${s.url}): ${s.snippet}`);
+  return {
+    sources,
+    contextBlock: `Live web grounding snippets (cite inline as [1], [2], etc. when relevant; do not invent URLs):\n${lines.join('\n')}`,
+  };
+}
+
+function buildModeSystemPrompt(mode, groundingBlock) {
+  const modePrompt =
+    mode === 'coding'
+      ? 'You are in long-horizon coding mode. Plan architecture cleanly before writing code, cover edge cases, avoid placeholders, and return complete runnable code with brief verification steps.'
+      : mode === 'reasoning'
+        ? 'You are in deep multi-step reasoning mode. Break complex problems into clear logical steps, verify assumptions and calculations, weigh key trade-offs, and conclude with a concise grounded recommendation.'
+        : mode === 'voice'
+          ? 'You are in real-time voice conversation mode. Reply naturally in 2 to 4 crisp spoken sentences with zero markdown tables, zero code blocks, and no URLs.'
+          : 'Answer accurately, concisely, and directly.';
+  return groundingBlock ? `${modePrompt}\n\n${groundingBlock}` : modePrompt;
+}
+
 async function handleChatCompletions(request, env) {
   let body = {};
   try {
@@ -644,13 +776,21 @@ async function handleChatCompletions(request, env) {
     return jsonResponse({ error: 'Invalid JSON body' }, 400);
   }
 
-  const messages = Array.isArray(body.messages) ? body.messages : [];
+  const rawMessages = Array.isArray(body.messages) ? body.messages : [];
+  const taskMode = detectTaskMode(rawMessages, body.mode || (body.voice ? 'voice' : undefined));
+  const lastUserMsg = [...rawMessages].reverse().find((m) => m && m.role === 'user');
+  const grounding = shouldGroundQuery(lastUserMsg?.content, body)
+    ? await fetchLiveWebContext(lastUserMsg?.content, env)
+    : { sources: [], contextBlock: '' };
+  const systemAddon = buildModeSystemPrompt(taskMode, grounding.contextBlock);
+  const messages = [{ role: 'system', content: systemAddon }, ...rawMessages];
+  const maxTokens = body.max_tokens || (taskMode === 'coding' ? 4096 : taskMode === 'reasoning' ? 3072 : taskMode === 'voice' ? 280 : 1800);
   const providerGroups = [
     env.GROQ_API_KEY && {
       name: 'groq',
       url: 'https://api.groq.com/openai/v1/chat/completions',
       key: env.GROQ_API_KEY,
-      models: [body.model, 'openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'llama-3.1-8b-instant'].filter(Boolean),
+      models: [body.model, ...(taskMode === 'coding' || taskMode === 'reasoning' ? ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'] : ['openai/gpt-oss-20b', 'openai/gpt-oss-120b']), 'llama-3.1-8b-instant'].filter(Boolean),
     },
     env.GEMINI_API_KEY && {
       name: 'gemini',
@@ -690,15 +830,15 @@ async function handleChatCompletions(request, env) {
         const res = await fetch(p.url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${p.key}` },
-          body: JSON.stringify({ model, messages }),
+          body: JSON.stringify({ model, messages, max_tokens: maxTokens }),
         });
         if (res.ok) {
           const data = await res.json();
           if (data?.choices?.[0]?.message?.content) {
             return jsonResponse(
-              { ...data, _prismara_provider: p.name },
+              { ...data, _prismara_provider: p.name, _prismara_mode: taskMode, grounding: { enabled: grounding.sources.length > 0, sources: grounding.sources } },
               200,
-              { 'X-Claus-Provider': `${p.name}:${model}` }
+              { 'X-Claus-Provider': `${p.name}:${model}`, 'X-Claus-Mode': taskMode, 'X-Claus-Grounding': String(grounding.sources.length) }
             );
           }
           errors.push(`${p.name}(${model}): empty content`);
@@ -729,7 +869,7 @@ async function handleChatCompletions(request, env) {
           return jsonResponse(
             {
               model: cfModel,
-              _prismara_provider: 'cloudflare-workers-ai',
+              _prismara_provider: 'cloudflare-workers-ai', _prismara_mode: taskMode, grounding: { enabled: grounding.sources.length > 0, sources: grounding.sources },
               choices: [{ index: 0, message: { role: 'assistant', content: String(text).trim() } }],
             },
             200,
@@ -762,7 +902,13 @@ export default {
       return jsonResponse({
         ok: true,
         service: 'claus-ai-proxy',
-        version: '27.5.0',
+        version: '28.1.0',
+        capabilities: {
+          webGroundingDefault: true,
+          tavilyConfigured: Boolean(env.TAVILY_API_KEY),
+          taskModes: ['general', 'coding', 'reasoning', 'voice'],
+          realTimeVoiceTts: Boolean(env.AI),
+        },
         routes: [
           '/health',
           '/models/:file',
